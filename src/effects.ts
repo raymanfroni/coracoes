@@ -1,4 +1,4 @@
-import type { HeartColor } from "./types";
+import type { HeartColor } from "./data";
 
 export interface EffectOption {
   id: string;
