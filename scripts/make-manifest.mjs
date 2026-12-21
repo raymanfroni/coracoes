@@ -16,13 +16,6 @@ const manifest = {
   author: "Ray Manfroni",
   icon: `${base}/icon.svg`,
   background_url: `${base}/background.html`,
-  action: {
-    title: "Corações",
-    icon: `${base}/icon.svg`,
-    popover: `${base}/index.html`,
-    width: 400,
-    height: 620,
-  },
 };
 
 mkdirSync(out, { recursive: true });
