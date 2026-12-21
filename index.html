@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Corações</title>
+  </head>
+  <body>
+    <!-- Gradiente compartilhado pelos corações vermelhos -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <radialGradient id="gRed" cx="35%" cy="30%" r="80%">
+          <stop offset="0" stop-color="#ff7a8c" />
+          <stop offset=".55" stop-color="#e0405a" />
+          <stop offset="1" stop-color="#8f1e35" />
+        </radialGradient>
+        <radialGradient id="gBlack" cx="35%" cy="30%" r="80%">
+          <stop offset="0" stop-color="#4a4a54" />
+          <stop offset=".6" stop-color="#1d1d23" />
+          <stop offset="1" stop-color="#0d0d10" />
+        </radialGradient>
+      </defs>
+    </svg>
+    <div id="app" aria-live="polite"></div>
+    <div id="tip" role="tooltip" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
