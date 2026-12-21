@@ -12,7 +12,7 @@ const manifest = {
   name: "Corações",
   version: "1.0.0",
   manifest_version: 1,
-  description: "Vínculos de afeto (corações vermelhos) e ressentimento (pretos) entre personagens.",
+  description: "Corações vermelhos (afeto) e pretos (ressentimento) nos tokens de personagem.",
   author: "Ray Manfroni",
   icon: `${base}/icon.svg`,
   background_url: `${base}/background.html`,

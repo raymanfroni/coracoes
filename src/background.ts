@@ -26,6 +26,6 @@ OBR.onReady(() => {
         },
       },
     ],
-    embed: { url: here("./index.html"), height: 340 },
+    embed: { url: here("./index.html"), height: 190 },
   });
 });

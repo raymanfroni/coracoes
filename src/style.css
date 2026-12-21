@@ -6,6 +6,9 @@ header { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border
 header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .legend { display: flex; gap: 6px; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--panel); border: 1px solid var(--line); flex: none; }
+.body { padding: 8px 10px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.lbl { color: var(--dim); }
 .list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .row.removed { opacity: .6; border-style: dashed; }
@@ -14,7 +17,7 @@ header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis
 .hbtn { background: none; border: none; padding: 3px; border-radius: 6px; line-height: 0; cursor: pointer; }
 .hbtn:hover { background: rgba(255,255,255,.08); }
 .hbtn:focus-visible { outline: 2px solid var(--gold); }
-.h { width: 20px; height: 20px; display: block; }
+.h { width: 30px; height: 30px; display: block; }
 .legend .h { width: 16px; height: 16px; }
 .h path { stroke-width: 1.2; }
 .h-red.on path { fill: url(#gRed); stroke: #ff9aa8; }

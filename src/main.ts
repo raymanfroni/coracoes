@@ -12,64 +12,54 @@ const HEART_PATH =
 const esc = (s: unknown): string =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-const name = (i: Item) => i.name?.trim() || "Sem nome";
+const label = (i: Item) => i.name?.trim() || "Sem nome";
+/** Só é personagem quem é imagem na camada CHARACTER. */
 const isChar = (i: Item): i is Image => i.layer === "CHARACTER" && isImage(i);
 
-let ownerId: string | null = null;
-let all: Image[] = [];
+let owner: Image | null = null;
 let data: CharData | null = null;
 let info = "Passe o mouse (ou toque) em um coração para ver o efeito.";
-const prev = new Map<string, number>();
+const prev: Record<HeartColor, number> = { red: 0, black: 0 };
+let prevId = "";
 
-function heart(color: HeartColor, on: boolean, n: number, targetId: string, count: number): string {
-  const key = `${targetId}:${color}`;
-  const pop = on && n === count && count > (prev.get(key) ?? count) ? "pop" : "";
-  return `<button class="hbtn" data-t="${esc(targetId)}" data-c="${color}" data-n="${n}" aria-label="${n} ${plural(n, "coração", "corações")} ${COLOR_NAME_PLURAL[color]}">
-    <svg class="h h-${color} ${on ? "on" : "off"} ${pop}" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg></button>`;
+function row(color: HeartColor, count: number): string {
+  const title = color === "red" ? "Afeto" : "Ressentimento";
+  const hearts = [1, 2, 3]
+    .map((n) => {
+      const pop = n === count && prevId === owner?.id && count > prev[color] ? "pop" : "";
+      return `<button class="hbtn" data-c="${color}" data-n="${n}" aria-label="${n} ${plural(n, "coração", "corações")} ${COLOR_NAME_PLURAL[color]}">
+        <svg class="h h-${color} ${n <= count ? "on" : "off"} ${pop}" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART_PATH}"/></svg></button>`;
+    })
+    .join("");
+  return `<div class="line"><span class="lbl">${title}</span><span class="hearts">${hearts}</span></div>`;
 }
 
 function render(): void {
-  const owner = all.find((i) => i.id === ownerId);
   if (!owner || !data) {
     app.innerHTML = `<p class="empty">Selecione um personagem (camada CHARACTER).</p>`;
     return;
   }
-  const others = all.filter((i) => i.id !== owner.id);
-  const rows = others.map((o) => ({ id: o.id, name: name(o), image: o.image.url, removed: false }));
-  for (const [id, b] of Object.entries(data.bonds)) {
-    if (id !== owner.id && !all.some((i) => i.id === id) && (b.red || b.black)) rows.push({ id, name: b.name, image: "", removed: true });
-  }
-  const list = rows
-    .map((r) => {
-      const b = data!.bonds[r.id];
-      const red = b?.red ?? 0;
-      const black = b?.black ?? 0;
-      const hearts = (c: HeartColor, cnt: number) =>
-        `<span class="hearts">${[1, 2, 3].map((n) => heart(c, n <= cnt, n, r.id, cnt)).join("")}</span>`;
-      for (const [c, v] of [["red", red], ["black", black]] as const) prev.set(`${r.id}:${c}`, v);
-      return `<li class="row ${r.removed ? "removed" : ""}">
-        ${r.image ? `<img class="avatar" src="${esc(r.image)}" alt="" />` : `<span class="avatar"></span>`}
-        <span class="nm" title="${esc(r.name)}">${esc(r.name)}${r.removed ? " (removido)" : ""}</span>
-        ${hearts("red", red)}${hearts("black", black)}</li>`;
-    })
-    .join("");
-  app.innerHTML = `<header><img class="avatar" src="${esc(owner.image.url)}" alt="" /><strong>${esc(name(owner))}</strong>
-      <span class="legend"><svg class="h h-red on" viewBox="0 0 24 24"><path d="${HEART_PATH}"/></svg><svg class="h h-black on" viewBox="0 0 24 24"><path d="${HEART_PATH}"/></svg></span></header>
-    ${list ? `<ul class="list">${list}</ul>` : `<p class="empty">Não há outros personagens na cena.</p>`}
+  app.innerHTML = `<header><img class="avatar" src="${esc(owner.image.url)}" alt="" /><strong>${esc(label(owner))}</strong></header>
+    <div class="body">${row("red", data.red)}${row("black", data.black)}</div>
     <footer id="info">${info}</footer>`;
+  prev.red = data.red;
+  prev.black = data.black;
+  prevId = owner.id;
 }
 
 async function refresh(): Promise<void> {
-  if (!(await OBR.scene.isReady())) {
-    ownerId = null;
-    return render();
+  owner = null;
+  data = null;
+  if (await OBR.scene.isReady()) {
+    const sel = (await OBR.player.getSelection()) ?? [];
+    if (sel.length === 1) {
+      const [item] = await OBR.scene.items.getItems([sel[0]]);
+      if (item && isChar(item)) {
+        owner = item;
+        data = parseChar(item.metadata[KEY_CHAR], item.id) ?? emptyChar(item.id);
+      }
+    }
   }
-  const sel = (await OBR.player.getSelection()) ?? [];
-  const items = await OBR.scene.items.getItems();
-  all = items.filter(isChar).sort((a, b) => name(a).localeCompare(name(b), "pt-BR"));
-  ownerId = sel.find((id) => all.some((c) => c.id === id)) ?? null;
-  const owner = all.find((i) => i.id === ownerId);
-  data = owner ? (parseChar(owner.metadata[KEY_CHAR], owner.id) ?? emptyChar(owner.id, name(owner))) : null;
   render();
 }
 
@@ -89,26 +79,20 @@ function showInfo(color: HeartColor, n: number): void {
 
 app.addEventListener("click", async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(".hbtn");
-  if (!b || !ownerId) return;
-  const target = b.dataset.t as string;
+  if (!b || !owner) return;
   const color = b.dataset.c as HeartColor;
   const n = Number(b.dataset.n);
+  const id = owner.id;
   showInfo(color, n);
-  const targetName = (() => {
-    const t = all.find((i) => i.id === target);
-    return t ? name(t) : (data?.bonds[target]?.name ?? "?");
-  })();
-  const id = ownerId;
   try {
-    // A leitura e a gravação acontecem juntas, sobre o estado mais recente do token.
+    // Lê e grava juntos, sobre o estado mais recente do token. Só mexe se ainda for um personagem.
     await OBR.scene.items.updateItems(
       (i) => i.id === id && isChar(i),
       (items) => {
         const it = items[0];
         if (!it) return;
-        const cur = parseChar(it.metadata[KEY_CHAR], it.id) ?? emptyChar(it.id, it.name);
-        const count = cur.bonds[target]?.[color] ?? 0;
-        it.metadata[KEY_CHAR] = { ...setHearts({ ...cur, name: it.name }, target, targetName, color, nextCount(count, n)) };
+        const cur = parseChar(it.metadata[KEY_CHAR], it.id) ?? emptyChar(it.id);
+        it.metadata[KEY_CHAR] = setHearts(cur, color, nextCount(cur[color], n));
       },
     );
   } catch (err) {
@@ -130,4 +114,3 @@ OBR.onReady(() => {
   OBR.player.onChange(schedule); // mudou a seleção
   OBR.scene.onReadyChange(schedule);
 });
-
